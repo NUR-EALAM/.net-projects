@@ -1,0 +1,8 @@
+# Use this workspace to collaborate
+workspace:
+  id: f89281b0-c157-43e6-86f3-03dafb1a192e
+
+localResources:
+  collections:
+    - ../bin/Debug/net10.0/Tier_X_App E-Commerce API
+    - ../Tier_X_App E-Commerce API

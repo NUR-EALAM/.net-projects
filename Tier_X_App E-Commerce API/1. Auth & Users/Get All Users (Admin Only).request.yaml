@@ -1,0 +1,5 @@
+$kind: http-request
+description: Returns all registered users. Expect 200 for Admin, 403 for Customer, 401 when unauthenticated.
+url: "{{baseUrl}}/User"
+method: GET
+order: 3000

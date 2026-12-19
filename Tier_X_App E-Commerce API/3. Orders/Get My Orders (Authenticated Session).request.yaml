@@ -1,0 +1,5 @@
+$kind: http-request
+description: Retrieves orders belonging to the currently logged-in user.
+url: "{{baseUrl}}/Orders/my"
+method: GET
+order: 2000

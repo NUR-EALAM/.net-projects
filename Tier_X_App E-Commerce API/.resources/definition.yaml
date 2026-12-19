@@ -1,0 +1,5 @@
+$kind: collection
+description: 3-Tier ASP.NET Core Web API collection for User authentication/session authorization, Product management, and Order placement.
+variables:
+  baseUrl: http://localhost:5010/api
+  productId: 00000000-0000-0000-0000-000000000000

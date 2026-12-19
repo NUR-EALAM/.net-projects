@@ -1,0 +1,15 @@
+$kind: http-request
+description: Places an order for the specified productId, calculates totalPrice, and decrements product stock.
+url: "{{baseUrl}}/Orders"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "productId": "{{productId}}",
+      "quantity": 2,
+      "shippingAddress": "Dhaka, Bangladesh"
+    }
+order: 1000

@@ -1,0 +1,15 @@
+$kind: http-request
+description: Registers a new Admin account and returns UserReadDto.
+url: "{{baseUrl}}/User/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "admin@store.com",
+      "password": "Password123!",
+      "role": "Admin"
+    }
+order: 1000

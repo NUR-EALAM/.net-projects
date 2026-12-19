@@ -1,0 +1,432 @@
+@page "/store"
+@using Microsoft.AspNetCore.Mvc.RazorPages
+@using Tier_X_App.BLL.DTOs
+@using Tier_X_App.BLL.Services
+@model StoreModel
+@functions {
+    public class StoreModel : PageModel
+    {
+        private readonly IStoreService _storeService;
+
+        public StoreModel(IStoreService storeService)
+        {
+            _storeService = storeService;
+        }
+
+        public List<ProductReadDto> InitialProducts { get; set; } = new();
+        public string? SessionEmail { get; set; }
+        public string? SessionRole { get; set; }
+
+        public async Task OnGetAsync()
+        {
+            SessionEmail = HttpContext.Session.GetString("UserEmail");
+            SessionRole = HttpContext.Session.GetString("UserRole");
+            var products = await _storeService.GetProducts();
+            InitialProducts = products.ToList();
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tier_X_App Store (Razor + API)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 24px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .card h2 { margin-top: 0; font-size: 1.1rem; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+    input, select {
+      width: 100%; padding: 9px 10px; margin-top: 4px; border-radius: 6px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+    }
+    button {
+      margin-top: 14px; padding: 9px 14px; border: none; border-radius: 6px;
+      background: var(--accent); color: white; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: #475569; }
+    button.danger { background: var(--danger); }
+    .status {
+      padding: 10px 14px; border-radius: 6px; margin-bottom: 20px;
+      background: #1e293b; border-left: 4px solid var(--accent); font-size: 0.9rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; background: #334155; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Tier_X_App E-Commerce</h1>
+        <small id="sessionInfo" style="color: var(--muted);">
+          @(string.IsNullOrEmpty(Model.SessionEmail)
+              ? "Not logged in"
+              : $"Logged in as {Model.SessionEmail} ({Model.SessionRole})")
+        </small>
+      </div>
+      <div>
+        <button class="secondary" onclick="refreshAll()">Refresh Data</button>
+        <button class="danger @(string.IsNullOrEmpty(Model.SessionEmail) ? "hidden" : "")" id="logoutBtn" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <div id="statusBox" class="status">Ready. Register or log in to manage products and place orders.</div>
+
+    <div class="grid" id="authSection">
+      <div class="card">
+        <h2>Register</h2>
+        <label>Email</label>
+        <input id="regEmail" type="email" placeholder="admin@store.com" />
+        <label>Password (min 12 characters)</label>
+        <input id="regPassword" type="password" autocomplete="new-password" />
+        <label>First admin setup key (optional)</label>
+        <input id="adminBootstrapKey" type="password" autocomplete="off" />
+        <button onclick="register()">Register</button>
+      </div>
+
+      <div class="card">
+        <h2>Login</h2>
+        <label>Email</label>
+        <input id="loginEmail" type="email" placeholder="admin@store.com" />
+        <label>Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" />
+        <button onclick="login()">Login</button>
+      </div>
+    </div>
+
+    <div class="grid @(Model.SessionRole == "Admin" ? "" : "hidden")" id="adminSection">
+      <div class="card">
+        <h2>Admin: Add Product</h2>
+        <label>Product Name</label>
+        <input id="prodName" placeholder="Mechanical Keyboard" />
+        <label>Description</label>
+        <input id="prodDesc" placeholder="Tactile switches" />
+        <label>Price</label>
+        <input id="prodPrice" type="number" step="0.01" placeholder="79.99" />
+        <label>Stock</label>
+        <input id="prodStock" type="number" placeholder="15" />
+        <button onclick="createProduct()">Create Product</button>
+      </div>
+
+      <div class="card">
+        <h2>Admin: Registered Users</h2>
+        <button class="secondary" onclick="loadUsers()">Load Users</button>
+        <table>
+          <thead><tr><th>Email</th><th>Role</th></tr></thead>
+          <tbody id="usersTable"><tr><td colspan="2" style="color:var(--muted)">Click Load Users</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 24px;">
+      <h2>Products Catalog (Server-Rendered Initial + Live API)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Seller</th>
+            <th>Order</th>
+          </tr>
+        </thead>
+        <tbody id="productsTable">
+          @if (Model.InitialProducts.Count == 0)
+          {
+            <tr><td colspan="6" style="color:var(--muted)">No products available yet.</td></tr>
+          }
+          else
+          {
+            foreach (var p in Model.InitialProducts)
+            {
+              <tr>
+                <td><strong>@p.name</strong></td>
+                <td>@(string.IsNullOrEmpty(p.description) ? "-" : p.description)</td>
+                <td>$@p.price.ToString("0.00")</td>
+                <td>@p.stock</td>
+                <td>@(string.IsNullOrEmpty(p.sellerEmail) ? "-" : p.sellerEmail)</td>
+                <td>
+                  <input id="qty-@p.id" type="number" min="1" max="@p.stock" value="1" style="width:65px;display:inline-block;margin:0 6px 0 0;" />
+                  <button style="margin:0;padding:6px 10px;" onclick="placeOrder('@p.id')" @(p.stock < 1 ? "disabled" : "")>Buy</button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card @(string.IsNullOrEmpty(Model.SessionEmail) ? "hidden" : "")" id="ordersSection">
+      <h2>My Orders</h2>
+      <div style="margin-bottom: 12px;">
+        <label>Default Shipping Address for Quick Orders</label>
+        <input id="shippingAddress" value="Dhaka, Bangladesh" />
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Order Date</th>
+            <th>Product</th>
+            <th>Qty</th>
+            <th>Total Price</th>
+            <th>Shipping Address</th>
+          </tr>
+        </thead>
+        <tbody id="ordersTable">
+          <tr><td colspan="5" style="color:var(--muted)">No orders yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = @(string.IsNullOrEmpty(Model.SessionEmail)
+      ? "null"
+      : System.Text.Json.JsonSerializer.Serialize(new { email = Model.SessionEmail, role = Model.SessionRole }));
+
+    function setStatus(msg, isError = false) {
+      const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.style.borderLeftColor = isError ? 'var(--danger)' : 'var(--success)';
+    }
+
+    function updateUI() {
+      const sessionInfo = document.getElementById('sessionInfo');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const adminSection = document.getElementById('adminSection');
+      const ordersSection = document.getElementById('ordersSection');
+
+      if (currentUser) {
+        sessionInfo.textContent = `Logged in as ${currentUser.email} (${currentUser.role})`;
+        logoutBtn.classList.remove('hidden');
+        ordersSection.classList.remove('hidden');
+        if (currentUser.role === 'Admin') {
+          adminSection.classList.remove('hidden');
+          loadUsers();
+        } else {
+          adminSection.classList.add('hidden');
+        }
+        loadMyOrders();
+      } else {
+        sessionInfo.textContent = 'Not logged in';
+        logoutBtn.classList.add('hidden');
+        adminSection.classList.add('hidden');
+        ordersSection.classList.add('hidden');
+      }
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, {
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        ...options
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+      if (!res.ok) {
+        const errMsg = data?.message || data?.title || JSON.stringify(data) || `HTTP ${res.status}`;
+        throw new Error(errMsg);
+      }
+      return data;
+    }
+
+    async function register() {
+      try {
+        const user = await apiFetch('/api/User/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.getElementById('regEmail').value,
+            password: document.getElementById('regPassword').value,
+            adminBootstrapKey: document.getElementById('adminBootstrapKey').value || null,
+          })
+        });
+        currentUser = user;
+        setStatus(`Registered & logged in as ${user.email} (${user.role})`);
+        updateUI();
+      } catch (err) {
+        setStatus(`Register failed: ${err.message}`, true);
+      }
+    }
+
+    async function login() {
+      try {
+        const user = await apiFetch('/api/User/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.getElementById('loginEmail').value,
+            password: document.getElementById('loginPassword').value
+          })
+        });
+        currentUser = user;
+        setStatus(`Logged in as ${user.email} (${user.role})`);
+        updateUI();
+      } catch (err) {
+        setStatus(`Login failed: ${err.message}`, true);
+      }
+    }
+
+    async function logout() {
+      try {
+        await apiFetch('/api/User/logout', { method: 'POST' });
+        currentUser = null;
+        setStatus('Logged out.');
+        updateUI();
+      } catch (err) {
+        setStatus(`Logout failed: ${err.message}`, true);
+      }
+    }
+
+    async function loadUsers() {
+      try {
+        const users = await apiFetch('/api/User');
+        const tbody = document.getElementById('usersTable');
+        tbody.replaceChildren();
+        for (const user of users) {
+          const row = tbody.insertRow();
+          row.insertCell().textContent = user.email;
+          const roleCell = row.insertCell();
+          const badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.textContent = user.role;
+          roleCell.append(badge);
+        }
+      } catch (err) {
+        setStatus(`Load users failed: ${err.message}`, true);
+      }
+    }
+
+    async function loadProducts() {
+      try {
+        const products = await apiFetch('/api/Products');
+        const tbody = document.getElementById('productsTable');
+        if (!products.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No products available yet.</td></tr>';
+          return;
+        }
+        tbody.replaceChildren();
+        for (const product of products) {
+          const row = tbody.insertRow();
+          const nameCell = row.insertCell();
+          const name = document.createElement('strong');
+          name.textContent = product.name;
+          nameCell.append(name);
+          row.insertCell().textContent = product.description || '-';
+          row.insertCell().textContent = `$${Number(product.price).toFixed(2)}`;
+          row.insertCell().textContent = String(product.stock);
+          row.insertCell().textContent = product.sellerEmail || '-';
+
+          const actionCell = row.insertCell();
+          const quantity = document.createElement('input');
+          quantity.id = `qty-${product.id}`;
+          quantity.type = 'number';
+          quantity.min = '1';
+          quantity.max = String(product.stock);
+          quantity.value = '1';
+          quantity.style.cssText = 'width:65px;display:inline-block;margin:0 6px 0 0;';
+          const buy = document.createElement('button');
+          buy.textContent = 'Buy';
+          buy.style.cssText = 'margin:0;padding:6px 10px;';
+          buy.disabled = product.stock < 1;
+          buy.addEventListener('click', () => placeOrder(product.id));
+          actionCell.append(quantity, buy);
+        }
+      } catch (err) {
+        setStatus(`Load products failed: ${err.message}`, true);
+      }
+    }
+
+    async function createProduct() {
+      try {
+        await apiFetch('/api/Products', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('prodName').value,
+            description: document.getElementById('prodDesc').value,
+            price: parseFloat(document.getElementById('prodPrice').value),
+            stock: parseInt(document.getElementById('prodStock').value, 10)
+          })
+        });
+        setStatus('Product created.');
+        loadProducts();
+      } catch (err) {
+        setStatus(`Create product failed: ${err.message}`, true);
+      }
+    }
+
+    async function placeOrder(productId) {
+      if (!currentUser) {
+        setStatus('Please log in before placing an order.', true);
+        return;
+      }
+      try {
+        const quantity = parseInt(document.getElementById(`qty-${productId}`).value, 10) || 1;
+        const shippingAddress = document.getElementById('shippingAddress').value || 'Dhaka, Bangladesh';
+        await apiFetch('/api/Orders', {
+          method: 'POST',
+          body: JSON.stringify({ productId, quantity, shippingAddress })
+        });
+        setStatus('Order placed successfully.');
+        loadProducts();
+        loadMyOrders();
+      } catch (err) {
+        setStatus(`Order failed: ${err.message}`, true);
+      }
+    }
+
+    async function loadMyOrders() {
+      try {
+        const orders = await apiFetch('/api/Orders/my');
+        const tbody = document.getElementById('ordersTable');
+        if (!orders.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">No orders yet.</td></tr>';
+          return;
+        }
+        tbody.replaceChildren();
+        for (const order of orders) {
+          const row = tbody.insertRow();
+          row.insertCell().textContent = new Date(order.orderDate).toLocaleString();
+          row.insertCell().textContent = order.productName;
+          row.insertCell().textContent = String(order.quantity);
+          row.insertCell().textContent = `$${Number(order.totalPrice).toFixed(2)}`;
+          row.insertCell().textContent = order.shippingAddress;
+        }
+      } catch (err) {
+        setStatus(`Load orders failed: ${err.message}`, true);
+      }
+    }
+
+    function refreshAll() {
+      loadProducts();
+      if (currentUser) loadMyOrders();
+    }
+
+    if (currentUser) {
+      updateUI();
+    }
+  </script>
+</body>
+</html>

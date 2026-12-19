@@ -1,0 +1,16 @@
+$kind: http-request
+description: Creates a new product. Requires an active Admin session.
+url: "{{baseUrl}}/Products"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Mechanical Keyboard",
+      "description": "Tactile switches",
+      "price": 79.99,
+      "stock": 15
+    }
+order: 2000

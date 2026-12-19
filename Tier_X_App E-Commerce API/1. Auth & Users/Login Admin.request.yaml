@@ -1,0 +1,14 @@
+$kind: http-request
+description: Authenticates Admin credentials and establishes an HttpContext session cookie.
+url: "{{baseUrl}}/User/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "admin@store.com",
+      "password": "Password123!"
+    }
+order: 2000

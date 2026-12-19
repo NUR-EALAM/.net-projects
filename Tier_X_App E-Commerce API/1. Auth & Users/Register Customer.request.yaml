@@ -1,0 +1,15 @@
+$kind: http-request
+description: Registers a new Customer account and returns UserReadDto.
+url: "{{baseUrl}}/User/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "customer@store.com",
+      "password": "Password123!",
+      "role": "Customer"
+    }
+order: 4000

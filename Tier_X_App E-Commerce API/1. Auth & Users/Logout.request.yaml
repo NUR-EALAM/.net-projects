@@ -1,0 +1,5 @@
+$kind: http-request
+description: Clears the active session and logs out the current user.
+url: "{{baseUrl}}/User/logout"
+method: POST
+order: 6000

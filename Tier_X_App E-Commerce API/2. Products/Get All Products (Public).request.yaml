@@ -1,0 +1,5 @@
+$kind: http-request
+description: Lists all available products with seller information.
+url: "{{baseUrl}}/Products"
+method: GET
+order: 1000
